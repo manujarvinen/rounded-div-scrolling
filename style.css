@@ -30,6 +30,20 @@ body {
 }
 
 .rectangle.is-active { visibility: visible; }
+
+.rectangle-inner {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  clip-path: inset(
+    calc(var(--clip-top, 100%) + 3rem)
+    3rem
+    calc(var(--clip-bottom, 0%) + 3rem)
+    3rem
+  );
+  will-change: clip-path;
+}
+
 .rectangle--red { background: #db553c; }
 .rectangle--blue { background: #385bb1; }
 .rectangle--green { background: #536e4a; }
