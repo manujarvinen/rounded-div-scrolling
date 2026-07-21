@@ -77,6 +77,30 @@ body {
   text-overflow: clip;
 }
 
+.github-link {
+  position: absolute;
+  right: 6rem;
+  bottom: 6rem;
+  z-index: 1;
+  display: block;
+  width: 3rem;
+  color: #10234f;
+  opacity: 0;
+}
+
+.rectangle.is-active .github-link { will-change: opacity; }
+
+.github-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+  color: #2463eb;
+}
+
 @media (max-width: 700px) {
   :root {
     --column-width: calc(100vw - 2rem);
@@ -86,5 +110,10 @@ body {
 
   .rectangle-copy {
     padding: 2.5rem 3rem;
+  }
+
+  .github-link {
+    right: 6rem;
+    bottom: 5.5rem;
   }
 }
