@@ -1,4 +1,5 @@
 const tracks = document.querySelectorAll('.track');
+const panelLayouts = new WeakMap();
 const loremWords = `lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure reprehenderit voluptate velit esse cillum fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum viverra maecenas accumsan lacus vel facilisis volutpat blandit aliquam etiam erat velit scelerisque dictum non consectetur`.split(' ');
 
 function randomFor(seed) {
@@ -70,31 +71,44 @@ function fillPanels() {
         line.textContent = `${words.join(' ')}${lineIndex % 4 === 3 ? '.' : ''}`;
       }
     }
+
+    const items = Array.from(copy.querySelectorAll('.panel-title, .text-line'), (item) => ({
+      element: item,
+      center: copy.offsetTop + item.offsetTop + item.offsetHeight / 2,
+      scale: -1,
+    }));
+
+    panelLayouts.set(track.querySelector('.rectangle'), {
+      copyOffset: copy.offsetTop,
+      compressionDistance: lineHeight * 10,
+      zeroDistance: lineHeight * 2.5,
+      items,
+    });
   });
 }
 
 function scaleTextLines(rectangle, clipTop, clipBottom, viewportHeight) {
-  const copy = rectangle.querySelector('.rectangle-copy');
-  if (!copy) return;
+  const layout = panelLayouts.get(rectangle);
+  if (!layout) return;
 
-  const visibleTop = clipTop * viewportHeight + copy.offsetTop;
-  const visibleBottom = viewportHeight - clipBottom * viewportHeight - copy.offsetTop;
-  const baseLineHeight = parseFloat(getComputedStyle(copy).lineHeight);
-  const fadeDistance = baseLineHeight * 6;
+  const visibleTop = clipTop * viewportHeight + layout.copyOffset;
+  const visibleBottom = viewportHeight - clipBottom * viewportHeight - layout.copyOffset;
   const topProgress = Math.min(1, clipTop * 12);
   const bottomProgress = Math.min(1, clipBottom * 12);
 
-  copy.querySelectorAll('.panel-title, .text-line').forEach((line) => {
-    const lineHeight = line.offsetHeight;
-    const center = copy.offsetTop + line.offsetTop + lineHeight / 2;
-    const topEdgeScale = Math.max(0, Math.min(1, (center - visibleTop) / fadeDistance));
-    const bottomEdgeScale = Math.max(0, Math.min(1, (visibleBottom - center) / fadeDistance));
+  layout.items.forEach((item) => {
+    const topDistance = item.center - visibleTop - layout.zeroDistance;
+    const bottomDistance = visibleBottom - item.center - layout.zeroDistance;
+    const topEdgeScale = Math.max(0, Math.min(1, topDistance / layout.compressionDistance));
+    const bottomEdgeScale = Math.max(0, Math.min(1, bottomDistance / layout.compressionDistance));
     const topScale = 1 - (1 - topEdgeScale) * topProgress;
     const bottomScale = 1 - (1 - bottomEdgeScale) * bottomProgress;
     const scale = Math.min(topScale, bottomScale);
 
-    line.style.transform = `scaleY(${scale})`;
-    line.style.opacity = scale;
+    if (Math.abs(scale - item.scale) < 0.001) return;
+
+    item.element.style.transform = `scaleY(${scale})`;
+    item.scale = scale;
   });
 }
 
@@ -106,11 +120,14 @@ function updateRectangles() {
     const top = track.getBoundingClientRect().top;
     const entering = Math.max(0, Math.min(1, 1 - top / viewportHeight));
     const leaving = Math.max(0, Math.min(1, -top / viewportHeight));
+    const isActive = top < viewportHeight && top > -viewportHeight;
 
-    rectangle.classList.toggle('is-active', top < viewportHeight && top > -viewportHeight);
-    rectangle.style.setProperty('--clip-top', `${(1 - entering) * 100}%`);
-    rectangle.style.setProperty('--clip-bottom', `${leaving * 100}%`);
-    scaleTextLines(rectangle, 1 - entering, leaving, viewportHeight);
+    rectangle.classList.toggle('is-active', isActive);
+    if (isActive) {
+      rectangle.style.setProperty('--clip-top', `${(1 - entering) * 100}%`);
+      rectangle.style.setProperty('--clip-bottom', `${leaving * 100}%`);
+      scaleTextLines(rectangle, 1 - entering, leaving, viewportHeight);
+    }
   });
 }
 
@@ -127,9 +144,17 @@ function requestUpdate() {
 }
 
 window.addEventListener('scroll', requestUpdate, { passive: true });
+let resizeFramePending = false;
+
 window.addEventListener('resize', () => {
-  fillPanels();
-  requestUpdate();
+  if (resizeFramePending) return;
+  resizeFramePending = true;
+
+  requestAnimationFrame(() => {
+    fillPanels();
+    updateRectangles();
+    resizeFramePending = false;
+  });
 });
 fillPanels();
 updateRectangles();

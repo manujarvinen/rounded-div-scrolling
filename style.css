@@ -26,10 +26,12 @@ body {
   transform: translateX(-50%);
   clip-path: inset(var(--clip-top, 100%) 0 var(--clip-bottom, 0%) 0);
   visibility: hidden;
-  will-change: clip-path;
 }
 
-.rectangle.is-active { visibility: visible; }
+.rectangle.is-active {
+  visibility: visible;
+  will-change: clip-path;
+}
 
 .rectangle-inner {
   position: absolute;
@@ -43,8 +45,9 @@ body {
     3rem
     round 5rem
   );
-  will-change: clip-path;
 }
+
+.rectangle.is-active .rectangle-inner { will-change: clip-path; }
 
 .rectangle-copy {
   position: absolute;
@@ -65,7 +68,6 @@ body {
   letter-spacing: -0.04em;
   white-space: nowrap;
   transform-origin: center;
-  will-change: transform, opacity;
 }
 
 .text-line {
@@ -74,13 +76,12 @@ body {
   white-space: nowrap;
   text-overflow: clip;
   transform-origin: center;
-  will-change: transform, opacity;
 }
 
 @media (max-width: 700px) {
   :root { --column-width: calc(100vw - 2rem); }
 
   .rectangle-copy {
-    padding: 2rem 1.5rem;
+    padding: 2.5rem 3rem;
   }
 }
