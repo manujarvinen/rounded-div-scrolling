@@ -1,5 +1,7 @@
 # Rounded Div Scrolling
 
+[View the live demo](https://gearnoodle.org/rounded-divs/)
+
 A small, dependency-free scrolling experiment built with HTML, CSS, and vanilla JavaScript. White rounded panels reveal and collapse over a vivid blue background while their headings and body copy are pulled upward with the panel motion.
 
 ## What it does
