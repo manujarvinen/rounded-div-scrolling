@@ -1,6 +1,20 @@
 const tracks = document.querySelectorAll('.track');
 const panelLayouts = new WeakMap();
+const mobileBreakpoint = 700;
+const mobileBottomReserve = 24;
 const loremWords = `lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure reprehenderit voluptate velit esse cillum fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum viverra maecenas accumsan lacus vel facilisis volutpat blandit aliquam etiam erat velit scelerisque dictum non consectetur`.split(' ');
+
+function lockMobileStageHeight() {
+  const root = document.documentElement;
+
+  if (window.innerWidth <= mobileBreakpoint) {
+    const stageHeight = Math.max(320, window.innerHeight - mobileBottomReserve);
+    root.style.setProperty('--stage-height', `${stageHeight}px`);
+    return;
+  }
+
+  root.style.removeProperty('--stage-height');
+}
 
 function randomFor(seed) {
   let value = seed + 1;
@@ -72,48 +86,28 @@ function fillPanels() {
       }
     }
 
-    const items = Array.from(copy.querySelectorAll('.panel-title, .text-line'), (item) => ({
-      element: item,
-      center: copy.offsetTop + item.offsetTop + item.offsetHeight / 2,
-      scale: -1,
-    }));
-
     panelLayouts.set(track.querySelector('.rectangle'), {
+      copy,
       copyOffset: copy.offsetTop,
-      compressionDistance: lineHeight * 10,
-      zeroDistance: lineHeight * 2.5,
-      items,
+      titleTop: copy.offsetTop + title.offsetTop,
+      titleGap: Math.min(24, parseFloat(styles.paddingTop)),
     });
   });
 }
 
-function scaleTextLines(rectangle, clipTop, clipBottom, viewportHeight) {
+function positionPanelContent(rectangle, clipTop, viewportHeight) {
   const layout = panelLayouts.get(rectangle);
   if (!layout) return;
 
-  const visibleTop = clipTop * viewportHeight + layout.copyOffset;
-  const visibleBottom = viewportHeight - clipBottom * viewportHeight - layout.copyOffset;
-  const topProgress = Math.min(1, clipTop * 12);
-  const bottomProgress = Math.min(1, clipBottom * 12);
+  const revealEdge = clipTop * viewportHeight + layout.copyOffset;
+  const pulledTop = revealEdge + layout.titleGap;
+  const offset = Math.max(0, pulledTop - layout.titleTop);
 
-  layout.items.forEach((item) => {
-    const topDistance = item.center - visibleTop - layout.zeroDistance;
-    const bottomDistance = visibleBottom - item.center - layout.zeroDistance;
-    const topEdgeScale = Math.max(0, Math.min(1, topDistance / layout.compressionDistance));
-    const bottomEdgeScale = Math.max(0, Math.min(1, bottomDistance / layout.compressionDistance));
-    const topScale = 1 - (1 - topEdgeScale) * topProgress;
-    const bottomScale = 1 - (1 - bottomEdgeScale) * bottomProgress;
-    const scale = Math.min(topScale, bottomScale);
-
-    if (Math.abs(scale - item.scale) < 0.001) return;
-
-    item.element.style.transform = `scaleY(${scale})`;
-    item.scale = scale;
-  });
+  layout.copy.style.transform = `translateY(${offset}px)`;
 }
 
 function updateRectangles() {
-  const viewportHeight = window.innerHeight;
+  const viewportHeight = tracks[0]?.offsetHeight || window.innerHeight;
 
   tracks.forEach((track) => {
     const rectangle = track.querySelector('.rectangle');
@@ -126,7 +120,7 @@ function updateRectangles() {
     if (isActive) {
       rectangle.style.setProperty('--clip-top', `${(1 - entering) * 100}%`);
       rectangle.style.setProperty('--clip-bottom', `${leaving * 100}%`);
-      scaleTextLines(rectangle, 1 - entering, leaving, viewportHeight);
+      positionPanelContent(rectangle, 1 - entering, viewportHeight);
     }
   });
 }
@@ -145,16 +139,27 @@ function requestUpdate() {
 
 window.addEventListener('scroll', requestUpdate, { passive: true });
 let resizeFramePending = false;
+let layoutWidth = window.innerWidth;
 
 window.addEventListener('resize', () => {
+  const widthChanged = Math.abs(window.innerWidth - layoutWidth) > 1;
+
+  if (window.innerWidth <= mobileBreakpoint && !widthChanged) {
+    requestUpdate();
+    return;
+  }
+
   if (resizeFramePending) return;
   resizeFramePending = true;
 
   requestAnimationFrame(() => {
+    layoutWidth = window.innerWidth;
+    lockMobileStageHeight();
     fillPanels();
     updateRectangles();
     resizeFramePending = false;
   });
 });
+lockMobileStageHeight();
 fillPanels();
 updateRectangles();
