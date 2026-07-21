@@ -46,6 +46,41 @@ body {
   will-change: clip-path;
 }
 
+.rectangle-copy {
+  position: absolute;
+  inset: 3rem;
+  overflow: hidden;
+  padding: clamp(2rem, 6vw, 5rem);
+  color: #10234f;
+  font: 500 clamp(0.9rem, 1.5vw, 1.15rem) / 1.65 system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.panel-title {
+  margin: 0 0 1rem;
+  overflow: hidden;
+  color: #2463eb;
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.text-line {
+  height: 1.65em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
 @media (max-width: 700px) {
   :root { --column-width: calc(100vw - 2rem); }
+
+  .rectangle-copy {
+    padding: 2rem 1.5rem;
+  }
 }
