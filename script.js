@@ -112,9 +112,11 @@ function positionPanelContent(rectangle, clipTop, viewportHeight) {
   const layout = panelLayouts.get(rectangle);
   if (!layout) return;
 
-  const revealEdge = clipTop * viewportHeight + layout.copyOffset;
-  const pulledTop = revealEdge + layout.titleGap;
-  const offset = Math.max(0, pulledTop - layout.titleTop);
+  const startOffset = viewportHeight
+    + layout.copyOffset
+    + layout.titleGap
+    - layout.titleTop;
+  const offset = Math.max(0, startOffset) * clipTop;
 
   layout.copy.style.transform = `translateY(${offset}px)`;
 
